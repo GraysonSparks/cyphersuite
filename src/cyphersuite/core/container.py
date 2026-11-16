@@ -52,6 +52,11 @@ def parse(blob: bytes) -> tuple[Header, int]:
     if len(blob) < _FIXED.size or not blob.startswith(MAGIC):
         raise FormatError("This is not CypherSuite output (the CYSU signature is missing).")
     magic, version, alg, mode, key_bits, kdf, p1, p2, p3, salt_len = _FIXED.unpack_from(blob)
+    if version == 2:
+        raise FormatError(
+            "This uses format v2 (a public key, a raw key or a streamed file). "
+            "Decrypt it with cyphersuite.core.stream."
+        )
     if version != VERSION:
         raise FormatError(
             f"This was made by a newer CypherSuite (format v{version}). Please update."

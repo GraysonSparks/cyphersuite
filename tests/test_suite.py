@@ -129,7 +129,7 @@ def test_hostile_kdf_cost_rejected_before_deriving():
 
 def test_future_version_rejected():
     blob = bytearray(encrypt(b"x", "pw", FAST))
-    blob[4] = 2
+    blob[4] = 3
     with pytest.raises(FormatError, match="newer"):
         parse(bytes(blob))
 
