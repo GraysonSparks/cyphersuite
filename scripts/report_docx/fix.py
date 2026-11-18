@@ -42,10 +42,10 @@ for t in d.tables:
     for row in t.rows:
         for i, c in enumerate(row.cells[:ncols]):
             lens[i] = max(lens[i], len(c.text))
-    weights = [max(math.sqrt(l), 3) for l in lens]
+    weights = [max(math.sqrt(n), 3) for n in lens]
     widths = [int(TOTAL * w / sum(weights)) for w in weights]
     grid = tbl.tblGrid
-    for gc, w in zip(grid.findall(qn("w:gridCol")), widths):
+    for gc, w in zip(grid.findall(qn("w:gridCol")), widths, strict=False):
         gc.set(qn("w:w"), str(w))
     for r, row in enumerate(t.rows):
         if r == 0:
