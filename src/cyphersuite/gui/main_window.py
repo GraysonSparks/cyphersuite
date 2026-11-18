@@ -18,13 +18,16 @@ from PySide6.QtWidgets import (
 from ..core import RECOMMENDED, Encoding, Settings
 from .file_tab import FileTab
 from .jobs import JobRunner
+from .keys_tab import KeysTab
 from .learn_tab import LearnTab
 from .settings_panel import SettingsPanel
+from .sign_tab import SignTab
 from .text_tab import TextTab
 
 SIMPLE_NOTE = (
     "Simple mode uses the recommended settings: <b>AES-256-GCM</b> with a key derived by "
-    "<b>Argon2id</b>. Turn on Advanced mode to choose the algorithm, mode, key size and costs."
+    '<b>Argon2id</b>. Use "Lock with" to encrypt to someone\'s public key or a raw key instead. '
+    "Turn on Advanced mode to choose the algorithm, mode, key size and costs."
 )
 
 
@@ -38,7 +41,7 @@ class MainWindow(QMainWindow):
 
         title = QLabel(
             "<span style='font-size:20pt; font-weight:700'>CypherSuite</span>"
-            "<br>Password-based encryption, explained."
+            "<br>Password and public-key encryption, explained."
         )
         self.advanced = QCheckBox("Advanced mode")
         self.advanced.setToolTip("Show the settings for algorithm, mode, key size and KDF.")
@@ -54,6 +57,10 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.tabs.addTab(self.text_tab, "Text")
         self.tabs.addTab(self.file_tab, "Files")
+        self.keys_tab = KeysTab(self)
+        self.sign_tab = SignTab(self)
+        self.tabs.addTab(self.keys_tab, "Keys")
+        self.tabs.addTab(self.sign_tab, "Sign")
         self.tabs.addTab(LearnTab(), "Learn")
 
         self.settings_panel = SettingsPanel(self.jobs)
@@ -103,6 +110,8 @@ class MainWindow(QMainWindow):
     def _set_busy(self, busy: bool, status: str) -> None:
         self.text_tab.set_busy(busy)
         self.file_tab.set_busy(busy)
+        self.keys_tab.set_busy(busy)
+        self.sign_tab.set_busy(busy)
         if busy:
             QApplication.setOverrideCursor(Qt.CursorShape.BusyCursor)
             self.statusBar().showMessage(status)

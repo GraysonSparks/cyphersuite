@@ -165,7 +165,7 @@ different.
 
 ## Signature
 
-A signature is a separate 102-byte blob (Base64 for text):
+A signature is a separate 101-byte blob (Base64 for text):
 
 | Offset | Size | Field |
 |-------:|-----:|-------|

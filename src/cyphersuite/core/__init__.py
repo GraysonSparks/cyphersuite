@@ -1,5 +1,6 @@
 """The cryptographic core. It has no GUI dependencies, so it can be tested and reused alone."""
 
+from . import keys, signing, stream  # noqa: E402,I001  (format v2; import after suite)
 from .ciphers import Algorithm, CipherSpec, Mode
 from .container import Header
 from .encoding import Encoding, unwrap, wrap
@@ -25,6 +26,9 @@ __all__ = [
     "decrypt",
     "encrypt",
     "inspect",
+    "keys",
+    "signing",
+    "stream",
     "unwrap",
     "wrap",
 ]

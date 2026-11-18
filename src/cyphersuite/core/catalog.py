@@ -244,6 +244,38 @@ GLOSSARY = (
     ),
     ("MAC / HMAC", "A keyed checksum. If anyone changes a single bit, verification fails."),
     (
+        "Public / private key",
+        "A key pair. The public key can be shared with anyone; only the private key decrypts "
+        "(or signs).",
+    ),
+    (
+        "X25519",
+        "Diffie-Hellman key agreement on Curve25519. Two key pairs produce the same shared "
+        "secret without sending it.",
+    ),
+    (
+        "Envelope (hybrid) encryption",
+        "A public-key step agrees on a random file key, and a fast symmetric cipher (AES-GCM) "
+        "encrypts the data with it.",
+    ),
+    (
+        "HKDF",
+        "Turns a shared secret into a uniform key. Fast, because the input is already random.",
+    ),
+    (
+        "Ed25519 signature",
+        "Proves that the holder of a private key signed exactly this data.",
+    ),
+    (
+        "Fingerprint",
+        "A short hash of a public key. People compare it to make sure a key is the real one.",
+    ),
+    (
+        "Raw key",
+        "256 random bits used in place of a password. It cannot be guessed, so no slow KDF is "
+        "needed.",
+    ),
+    (
         "Base64 / hex",
         "Ways to write binary ciphertext as plain text so it can be pasted into email or chat.",
     ),

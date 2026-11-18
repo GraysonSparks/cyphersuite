@@ -62,6 +62,7 @@ class PasswordBox(QWidget):
 
         form = QFormLayout(self)
         form.setContentsMargins(0, 0, 0, 0)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         form.addRow("Password:", row)
         form.addRow("Confirm:", self.confirm)
         form.addRow("", self.strength)

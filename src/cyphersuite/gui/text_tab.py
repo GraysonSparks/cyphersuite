@@ -7,9 +7,19 @@ from typing import TYPE_CHECKING
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
-from ..core import Decrypted, SettingsError, decrypt, encrypt, wrap
+from ..core import (
+    CypherSuiteError,
+    Decrypted,
+    SettingsError,
+    decrypt,
+    encrypt,
+    stream,
+    unwrap,
+    wrap,
+)
 from ..core.catalog import Level, rate
-from .widgets import MessageLine, PasswordBox, level_chip
+from .lock import SOURCE_TO_MODE, LockBox, LockMode
+from .widgets import MessageLine, level_chip
 
 if TYPE_CHECKING:
     from .main_window import MainWindow
@@ -25,7 +35,8 @@ class TextTab(QWidget):
         self.input.setPlaceholderText(
             "Type or paste a message to encrypt, or paste CypherSuite output to decrypt it."
         )
-        self.password = PasswordBox()
+        self.lock = LockBox()
+        self.password = self.lock.password
         self.encrypt_button = QPushButton("Encrypt")
         self.encrypt_button.setDefault(True)
         self.decrypt_button = QPushButton("Decrypt")
@@ -50,7 +61,7 @@ class TextTab(QWidget):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("<b>Input</b>"))
         layout.addWidget(self.input, 1)
-        layout.addWidget(self.password)
+        layout.addWidget(self.lock)
         layout.addLayout(actions)
         layout.addWidget(QLabel("<b>Output</b>"))
         layout.addWidget(self.output, 1)
@@ -67,18 +78,43 @@ class TextTab(QWidget):
 
     def _encrypt(self) -> None:
         text = self.input.toPlainText()
-        problem = self.password.encrypt_problem()
+        problem = self.lock.encrypt_problem()
         if not text:
             problem = "Type or paste something to encrypt first."
         if problem:
             self.message.error(problem)
             return
+        encoding = self._window.text_encoding()
+        if self.lock.mode() == LockMode.PASSWORD:
+            self._encrypt_with_password(text, encoding)
+            return
+        try:
+            recipient = self.lock.recipient()
+        except (CypherSuiteError, ValueError) as exc:
+            self.message.error(str(exc))
+            return
+
+        def work() -> str:
+            return wrap(stream.encrypt_bytes(text.encode("utf-8"), recipient), encoding).decode(
+                "ascii"
+            )
+
+        def done(output: str) -> None:
+            self.output.setPlainText(output)
+            if self.lock.mode() == LockMode.PUBLIC_KEY:
+                how = "Only the owner of the matching private key can decrypt it."
+            else:
+                how = "Anyone with the same raw key can decrypt it."
+            self.message.info(f"Encrypted with <b>AES-256-GCM</b> (format v2). {how}")
+
+        self._window.jobs.run(work, done, self.message.error, "Encrypting…")
+
+    def _encrypt_with_password(self, text: str, encoding) -> None:
         try:
             settings = self._window.current_settings()
         except SettingsError as exc:
             self.message.error(str(exc))
             return
-        encoding = self._window.text_encoding()
         password = self.password.text()
 
         def work() -> str:
@@ -99,36 +135,67 @@ class TextTab(QWidget):
 
     def _decrypt(self) -> None:
         data = self.input.toPlainText()
-        problem = self.password.decrypt_problem()
         if not data.strip():
-            problem = "Paste the encrypted text into the input box first."
+            self.message.error("Paste the encrypted text into the input box first.")
+            return
+        try:
+            blob = unwrap(data.encode("utf-8"))
+            needed = (
+                SOURCE_TO_MODE[stream.inspect(blob).source]
+                if stream.is_v2(blob)
+                else LockMode.PASSWORD
+            )
+        except CypherSuiteError as exc:
+            self.message.error(str(exc))
+            return
+        if needed != self.lock.mode():
+            self.lock.set_mode(needed)
+            self.message.error(
+                f"This was locked with a <b>{needed.value.lower()}</b>. Fill in the box above, "
+                "then click Decrypt again."
+            )
+            return
+        problem = self.lock.decrypt_problem()
         if problem:
             self.message.error(problem)
             return
-        password = self.password.text()
+        try:
+            load_secret = self.lock.secret_loader()
+        except (CypherSuiteError, ValueError) as exc:
+            self.message.error(str(exc))
+            return
 
-        def done(result: Decrypted) -> None:
-            header = result.header
+        if needed == LockMode.PASSWORD and not stream.is_v2(blob):
+
+            def work():
+                return decrypt(blob, load_secret())
+
+        else:
+
+            def work():
+                return stream.decrypt_bytes(blob, load_secret())
+
+        def done(result) -> None:
+            plaintext = result.plaintext if isinstance(result, Decrypted) else result
             try:
-                self.output.setPlainText(result.plaintext.decode("utf-8"))
+                self.output.setPlainText(plaintext.decode("utf-8"))
             except UnicodeDecodeError:
                 self.output.clear()
                 self.message.error(
-                    f"That decrypted to {len(result.plaintext):,} bytes of binary data, not "
+                    f"That decrypted to {len(plaintext):,} bytes of binary data, not "
                     "text. Use the Files tab to decrypt it to a file."
                 )
                 return
-            self.message.info(
-                f"Decrypted. It had been encrypted with <b>{header.cipher.label}</b>, "
-                f"key from {header.kdf.label}."
-            )
+            if isinstance(result, Decrypted):
+                header = result.header
+                self.message.info(
+                    f"Decrypted. It had been encrypted with <b>{header.cipher.label}</b>, "
+                    f"key from {header.kdf.label}."
+                )
+            else:
+                self.message.info(f"Decrypted (format v2, locked with a {needed.value.lower()}).")
 
-        self._window.jobs.run(
-            lambda: decrypt(data.encode("utf-8"), password),
-            done,
-            self.message.error,
-            "Deriving key and decrypting…",
-        )
+        self._window.jobs.run(work, done, self.message.error, "Decrypting…")
 
     def _copy(self) -> None:
         QGuiApplication.clipboard().setText(self.output.toPlainText())

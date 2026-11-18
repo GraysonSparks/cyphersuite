@@ -1,6 +1,6 @@
 """Ed25519 signatures for text and files.
 
-A signature is a separate 102-byte blob (Base64 for text):
+A signature is a separate 101-byte blob (Base64 for text):
 
     "CYSG" || version (1) || signer's Ed25519 public key (32) || signature (64)
 
