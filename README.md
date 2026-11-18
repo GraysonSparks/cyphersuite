@@ -1,12 +1,15 @@
 # CypherSuite
 
-A desktop app for **password-based encryption** that is friendly to people who have never used
-a command-line crypto tool, and informative for people who want to see how it works.
+A desktop app for **password and public-key encryption** that is friendly to people who have
+never used a command-line crypto tool, and informative for people who want to see how it works.
 
 COMP 5370/6370 Computer and Network Security, Auburn University, Fall 2026.
 Team **BE4STM0DE**: Jackson Mondy, Grayson Sparks, Matthew Quivey, Brandon Washburn.
 
-The project report, with screenshots of the app in use, is in [docs/REPORT.md](docs/REPORT.md).
+The project reports, with screenshots of the app in use:
+
+- Project 1 (password encryption): [docs/REPORT.md](docs/REPORT.md)
+- Project 2 (public keys, signatures, raw keys, streaming): [docs/REPORT-PROJECT2.md](docs/REPORT-PROJECT2.md)
 
 ## Features
 
@@ -28,8 +31,22 @@ The project report, with screenshots of the app in use, is in [docs/REPORT.md](d
 - **Tamper detection:** changing any byte of the output, header included, makes decryption fail.
 - **File encryption** (drag and drop), written atomically so a crash never leaves a half-written
   file.
-- **Learn tab:** a plain-English explanation of how it works, the algorithms ranked (including
-  ones we deliberately don't offer, like DES and RC4), and a glossary.
+- **Public-key encryption (Project 2):** make an X25519 key pair in the Keys tab, share the
+  `csx25519:` public key, and anyone can encrypt text or files that only your private key opens.
+  It uses envelope encryption: X25519, then HKDF-SHA256, then AES-256-GCM. The private key file
+  (`.cyskey`) is locked with Argon2id and AES-256-GCM under its own password.
+- **Signatures (Project 2):** sign and verify text or files with Ed25519 in the Sign tab, with an
+  optional check that the signature comes from the key you expect.
+- **Raw-key mode (Project 2):** use a random 256-bit `cskey:` key in place of a password.
+- **Streaming files (Project 2):** files are encrypted in 64 KiB chunks (the STREAM
+  construction), so they never have to fit in memory. Reordered, dropped or cut-off chunks are
+  detected, and a failed decryption leaves no partial file.
+- **Fingerprints:** every public key shows a short fingerprint to compare with its owner.
+- **Backward compatible:** data from Project 1 (format v1) still decrypts. The app reads the
+  header and asks for the right password or key.
+- **Learn tab:** a plain-English explanation of how it works, including public keys and chunked
+  files, the algorithms ranked (including ones we deliberately don't offer, like DES and RC4),
+  and a glossary.
 
 ## Getting started
 
@@ -91,8 +108,9 @@ cyphersuite                      # or: python -m cyphersuite
 ## Development
 
 ```bash
-uv run pytest           # 200+ tests: every cipher × KDF round trip, tampering, wrong
-                        # passwords, encodings, hostile headers, and the GUI itself
+uv run pytest           # 248 tests: every cipher × KDF round trip, tampering, wrong
+                        # passwords and keys, stream truncation and reordering,
+                        # signatures, hostile headers, and the GUI itself
 uv run ruff check .     # lint
 uv run ruff format .    # auto-format
 ```
@@ -110,14 +128,19 @@ src/cyphersuite/
     ciphers.py          AES (GCM/CBC/CTR/ECB) and ChaCha20-Poly1305
     container.py        the binary header (see docs/FORMAT.md)
     encoding.py         Base64 / hex / raw, with auto-detection
-    suite.py            encrypt() / decrypt(): the API everything else uses
+    suite.py            encrypt() / decrypt(): format v1 (password)
+    stream.py           format v2: X25519 / raw key / password, chunked AES-256-GCM
+    keys.py             key pairs, text forms, fingerprints, private key files
+    signing.py          Ed25519 signatures
     catalog.py          strength ratings, rankings, glossary text
   gui/                  PySide6 (Qt) desktop interface
     main_window.py      Simple/Advanced switch, tabs, settings panel
-    text_tab.py, file_tab.py, learn_tab.py, settings_panel.py
+    text_tab.py, file_tab.py, keys_tab.py, sign_tab.py, learn_tab.py, settings_panel.py
+    lock.py             the "Lock with" box: password, public key or raw key
     jobs.py             runs key derivation off the UI thread
 tests/
-docs/FORMAT.md          byte-level spec of the output format
+docs/FORMAT.md          byte-level spec of formats v1 and v2, key files and signatures
+scripts/                report screenshot script
 ```
 
 ## Design decisions
@@ -133,9 +156,14 @@ docs/FORMAT.md          byte-level spec of the output format
 - **Unauthenticated modes are never shipped bare:** CBC, CTR and ECB get encrypt-then-MAC with
   a separate HMAC key, so there are no padding oracles and no undetected bit-flipping.
 - **"Wrong password" and "tampered" give the same error** on purpose.
+- **Published designs for the new parts:** ephemeral-static X25519 with both public keys in the
+  HKDF context (as in HPKE, RFC 9180, and `age`), and the STREAM construction for chunks.
+- **No trust model:** users exchange public keys by hand and compare fingerprints. The app
+  cannot tell a real key from a fake one, and says so.
 
-## Roadmap (candidates for Project 2)
+## Roadmap
 
-- Public-key (asymmetric) encryption: X25519 / RSA-OAEP key pairs, key import and export
-- Raw-key mode (bring your own key, no KDF)
-- Streaming encryption for very large files (currently processed in memory)
+- A contact list that remembers verified public keys and warns when one changes
+- Packaged installers for Windows and Linux
+- A password meter that checks breached-password lists
+- An attack demo tab (truncate or reorder a file and watch decryption fail)
