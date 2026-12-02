@@ -241,12 +241,12 @@ The screenshots follow Alice and Bob from making a key pair, through public-key 
 
 | Team member | Contributions |
 | --- | --- |
-| Jackson Mondy | [to fill in] |
-| Grayson Sparks | [to fill in] |
-| Matthew Quivey | [to fill in] |
-| Brandon Washburn | [to fill in] |
+| Jackson Mondy | Report Review, Code (together in person) |
+| Grayson Sparks | Report, Submission Repo, Code (together in person) |
+| Matthew Quivey | Report Review, Code (together in person) |
+| Brandon Washburn | Report Review, Code (together in person) |
 
-**AI use statement (draft, edit to match what you did).** As in Project 1, we used Claude, an AI assistant made by Anthropic. It generated most of the Project 2 code, the automated tests, the screenshot script and a first draft of this report. [Describe how the team directed, reviewed, tested and revised that work.]
+**AI use statement.** As in Project 1, we used Claude, an AI assistant made by Anthropic, during this project. Through prompting, we generated most of the Project 2 code, the automated tests, the screenshot script and the first draft of this report. We updated the documentation for the tool in the submission repo, using Claude. The team tested code, wrote out the scopes, made design changes, and iterated upon solutions throughout the project.
 
 ## References
 
