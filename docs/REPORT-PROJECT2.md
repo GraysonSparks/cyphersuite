@@ -2,6 +2,8 @@
 
 COMP 5370/6370 Computer and Network Security · Team BE4STM0DE: Jackson Mondy, Grayson Sparks, Matthew Quivey, Brandon Washburn
 
+Code: <https://github.com/GraysonSparks/cyphersuite> (branch `main`)
+
 December 2026
 
 ## Summary
@@ -59,7 +61,7 @@ Everything that is new in Project 2 writes one format. The byte after the `CYSU`
 | 7–38 | Stream salt | 32 random bytes, new for every stream |
 | 39 onward | Key-source fields | password: KDF and cost as in version 1, salt; raw key: none; X25519: the sender's one-time public key (32 bytes) |
 
-A public-key header is 71 bytes. The full layout is in [`docs/FORMAT.md`](FORMAT.md).
+A public-key header is 71 bytes. The full layout is in our GitHub repo at: [https://github.com/GraysonSparks/cyphersuite/blob/main/docs/FORMAT.md](https://github.com/GraysonSparks/cyphersuite/blob/main/docs/FORMAT.md).
 
 **Key schedule.** The input key material depends on the key source: the KDF output for a password, the key itself for a raw key, or the X25519 shared secret. HKDF-SHA256 then derives the file key, with the stream salt as the HKDF salt. For X25519, both public keys go into the HKDF `info` field, as HPKE does, so the key is bound to this exact sender and recipient pair.
 
@@ -259,5 +261,5 @@ The screenshots follow Alice and Bob from making a key pair, through public-key 
 7. Dworkin. [NIST SP 800-38D: Galois/Counter Mode (GCM) and GMAC](https://csrc.nist.gov/pubs/sp/800/38/d/final), 2007.
 8. Biryukov, Dinu, Khovratovich, Josefsson. [RFC 9106: Argon2](https://www.rfc-editor.org/rfc/rfc9106.html), 2021.
 9. [pyca/cryptography documentation](https://cryptography.io/en/latest/): X25519, Ed25519, HKDF and AESGCM.
-10. CypherSuite Project 1 Report, [docs/REPORT.md](REPORT.md).
+10. CypherSuite Project 1 Report, [https://github.com/GraysonSparks/cyphersuite/blob/main/docs/REPORT.md](https://github.com/GraysonSparks/cyphersuite/blob/main/docs/REPORT.md).
 11. COMP 5370/6370 lectures (Fall 2026): public-key cryptography, Diffie-Hellman and digital signatures.
