@@ -14,9 +14,9 @@ We delivered all four core features from our proposal. They all use one new outp
 
 ## Introduction and goals
 
-Password encryption has a problem that no choice of cipher can fix. Both people need the password. If Alice wants to send Bob a file, she first has to get a password to him some other way, and anyone who sees that message can read everything after it. Public-key cryptography removes that step. Bob publishes a public key, Alice encrypts to it, and only Bob's private key can decrypt it.
+Password encryption has a problem that no choice of cipher can fix: both people need the password. If Alice wants to send Bob a file, she first has to get a password to him some other way, and anyone who sees that message can read everything after it. Public-key cryptography removes that step. Bob publishes a public key, Alice encrypts to it, and only Bob's private key can decrypt it.
 
-In our proposal we wanted to learn three things by building them. These were Diffie-Hellman key exchange on elliptic curves, envelope (hybrid) encryption, and digital signatures. We also kept two goals from Project 1. Simple mode should let someone encrypt to a friend's public key without knowing what X25519 is, and the Learn tab should explain what the app is doing and why it is safe.
+In our proposal we wanted to learn three things by building them: Diffie-Hellman key exchange on elliptic curves, envelope (hybrid) encryption, and digital signatures. We also kept two goals from Project 1. Simple mode should let someone encrypt to a friend's public key without knowing what X25519 is, and the Learn tab should explain what the app is doing and why it is safe.
 
 | Proposed | Delivered |
 | --- | --- |
@@ -38,7 +38,7 @@ Project 2 builds on the public-key part of the course. That covers Diffie-Hellma
 
 **Ephemeral-static exchange.** To encrypt to Bob, the sender makes a new key pair just for that one message. The sender combines its private half with Bob's public key and puts the one-time public half in the header. Bob then combines that with his private key and gets the same secret. The sender does not need a key pair of their own, and no two messages share a secret.
 
-**Envelope (hybrid) encryption.** Public-key operations are slow and only work on small values, so we use them only to agree on a key. HKDF (RFC 5869) turns the shared secret into an even 256-bit file key. Then a fast symmetric cipher, AES-256-GCM, encrypts the actual data with that key. HPKE (RFC 9180) and the `age` tool both work this way.
+**Envelope (hybrid) encryption.** Public-key operations are slow and only work on small values; we use them only to agree on a key. HKDF (RFC 5869) turns the shared secret into an even 256-bit file key. Then a fast symmetric cipher, AES-256-GCM, encrypts the actual data with that key. HPKE (RFC 9180) and the `age` tool both work this way.
 
 **Digital signatures (Ed25519).** A signature is made with a private key and checked with the matching public key. If the signature checks out, the owner of that private key signed exactly this data. Ed25519 (RFC 8032) is a signature scheme built on the same family of curves as X25519.
 
@@ -65,7 +65,7 @@ A public-key header is 71 bytes. The full layout is in our GitHub repo at [https
 
 **Key schedule.** The starting key material depends on the key source. For a password it is the KDF output, for a raw key it is the key itself, and for a public key it is the X25519 shared secret. HKDF-SHA256 then turns that into the file key, using the stream salt as the HKDF salt. For X25519 we also put both public keys into the HKDF `info` field, the same way HPKE does. This ties the file key to this exact sender and recipient.
 
-**Chunks.** The plaintext is split into 64 KiB chunks, and each chunk is encrypted with AES-256-GCM like this.
+**Chunks.** The plaintext is split into 64 KiB chunks, and each chunk is encrypted with AES-256-GCM:
 
 ```
 nonce = 11-byte chunk counter || 1-byte last flag (0x01 on the final chunk only)
@@ -138,7 +138,7 @@ We kept the same threat model as Project 1. The attacker can read and change any
 | Reusing a signature in another protocol | The signed message starts with a context string that only CypherSuite uses |
 | A crafted file that asks for huge amounts of memory | Chunk size is capped at 1 MiB, and KDF costs are checked before any work starts |
 
-**What CypherSuite still does not protect against**
+**What CypherSuite still does not protect against:**
 
 - **A fake public key.** There is no certificate authority or web of trust. If a user accepts an attacker's key as their friend's key, the attacker can read what they encrypt. The app shows fingerprints and tells users to compare them, but it cannot make them do it.
 - **Key storage.** A private key file is only as strong as its password. Malware on the user's computer can read the key once it is unlocked.
