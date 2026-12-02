@@ -46,6 +46,7 @@ for s in d.styles:
     if s.type == 1 and s.name.startswith("Heading"):
         s.font.italic = False
 for sec in d.sections:
+    sec.page_width, sec.page_height = Inches(8.5), Inches(11)
     sec.left_margin = sec.right_margin = Inches(1)
     sec.top_margin = sec.bottom_margin = Inches(1)
 
