@@ -14,7 +14,7 @@ We delivered all four core features from our proposal. They all use one new outp
 
 ## Introduction and goals
 
-Password encryption has a problem that no choice of cipher can fix: both people need the password. If Alice wants to send Bob a file, she first has to get a password to him some other way, and anyone who sees that message can read everything after it. Public-key cryptography removes that step. Bob publishes a public key, Alice encrypts to it, and only Bob's private key can decrypt it.
+Password encryption has a problem that no choice of cipher can fix. Both people need the password. If Alice wants to send Bob a file, she first has to get a password to him some other way, and anyone who sees that message can read everything after it. Public-key cryptography removes that step. Bob publishes a public key, Alice encrypts to it, and only Bob's private key can decrypt it.
 
 In our proposal we wanted to learn three things by building them: Diffie-Hellman key exchange on elliptic curves, envelope (hybrid) encryption, and digital signatures. We also kept two goals from Project 1. Simple mode should let someone encrypt to a friend's public key without knowing what X25519 is, and the Learn tab should explain what the app is doing and why it is safe.
 
